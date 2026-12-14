@@ -40,6 +40,7 @@ do_compile() {
                  ./build/build_module.sh \
                  KERNEL_HEADER+=-I${WORKDIR}/recipe-sysroot/usr/include \
                  KERNEL_HEADER+=-I${WORKDIR}/recipe-sysroot/usr/include/linux \
+                 KERNEL_HEADER+=-I${WORKSPACE}/vendor/qcom/opensource/dsp-kernel/include/linux \
                  KERNEL_HEADER+=-I${S}/msm/eva \
                  KBUILD_EXTRA_SYMBOLS=${WORKDIR}/recipe-sysroot/usr/lib/modules/${KERNEL_VERSION}/fastrpc-kernel/Module.symvers \
                  KBUILD_EXTRA_SYMBOLS+=${WORKDIR}/recipe-sysroot/usr/lib/modules/${KERNEL_VERSION}/synx-kernel/Module.symvers \
@@ -55,9 +56,15 @@ do_install() {
     install -m 0755 ${WORKDIR}/${BASEMACHINE}/eva.service -D ${D}${systemd_unitdir}/system/eva.service
     ln -sf ${systemd_unitdir}/system/eva.service ${D}${systemd_unitdir}/system/multi-user.target.wants/eva.service
 
-    install -d ${D}${base_libdir}/modules/
-    install -m 0644 ${WORKDIR}/${BASEMACHINE}/eva_load.conf -D ${D}${sysconfdir}/modules-load.d/eva_load.conf
-    install -m 0644 ${S}/msm/msm-eva.ko -D ${D}${libdir}/modules/msm-eva.ko
+    if [ "${BASEMACHINE}" = "sun" ]; then
+        install -d ${D}${base_libdir}/modules/${KERNEL_VERSION}
+        install -m 0644 ${WORKDIR}/${BASEMACHINE}/eva_load.conf -D ${D}${sysconfdir}/modules-load.d/eva_load.conf
+        install -m 0644 ${S}/msm/msm-eva.ko -D ${D}${libdir}/modules/${KERNEL_VERSION}/msm-eva.ko
+    else
+        install -d ${D}${base_libdir}/modules/
+        install -m 0644 ${WORKDIR}/${BASEMACHINE}/eva_load.conf -D ${D}${sysconfdir}/modules-load.d/eva_load.conf
+        install -m 0644 ${S}/msm/msm-eva.ko -D ${D}${libdir}/modules/msm-eva.ko
+    fi
     install -m 0755 ${S}/Module.symvers  -D ${D}${base_libdir}/modules/${KERNEL_VERSION}/eva-kernel/Module.symver
     install -m 0644 ${S}/cvp.rules -D ${D}${sysconfdir}/udev/rules.d/cvp.rules
 }
